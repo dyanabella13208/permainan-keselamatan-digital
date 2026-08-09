@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Selamat atau Bahaya?</title>
+<style>
+  *{box-sizing:border-box}
+  body{
+    margin:0;font-family:Arial,Helvetica,sans-serif;
+    background:linear-gradient(135deg,#eaf6ff,#f7f1ff);
+    color:#172033;min-height:100vh;display:flex;align-items:center;justify-content:center;
+    padding:20px
+  }
+  .game{width:min(720px,100%);background:white;border-radius:24px;padding:28px;
+    box-shadow:0 15px 45px rgba(36,49,83,.15)}
+  h1{margin:0 0 8px;text-align:center;font-size:32px}
+  .subtitle{text-align:center;color:#68738a;margin-bottom:24px}
+  .top{display:flex;justify-content:space-between;gap:10px;margin-bottom:20px}
+  .badge{background:#f1f5ff;padding:10px 14px;border-radius:12px;font-weight:700}
+  .progress{height:10px;background:#e9edf5;border-radius:99px;overflow:hidden;margin-bottom:24px}
+  .bar{height:100%;width:0;background:#5b67f1;transition:.3s}
+  .question{font-size:21px;font-weight:700;line-height:1.4;margin-bottom:18px}
+  .scenario{background:#f8f9fc;border-left:5px solid #5b67f1;padding:16px;border-radius:12px;margin-bottom:18px;line-height:1.5}
+  .answers{display:grid;gap:12px}
+  button{font:inherit}
+  .answer{
+    border:2px solid #e2e6ef;background:white;padding:15px 16px;border-radius:14px;
+    text-align:left;cursor:pointer;transition:.2s;font-weight:600
+  }
+  .answer:hover{border-color:#5b67f1;background:#f6f7ff;transform:translateY(-1px)}
+  .answer.correct{border-color:#28a96b;background:#eafaf2}
+  .answer.wrong{border-color:#e05252;background:#fff0f0}
+  .feedback{min-height:52px;margin-top:16px;padding:13px 15px;border-radius:12px;display:none;line-height:1.45}
+  .feedback.show{display:block}
+  .next,.restart{
+    width:100%;border:0;background:#5b67f1;color:white;padding:14px;border-radius:14px;
+    font-weight:700;cursor:pointer;margin-top:14px
+  }
+  .next:hover,.restart:hover{background:#4855df}
+  .result{text-align:center}
+  .score{font-size:50px;font-weight:800;color:#5b67f1;margin:14px 0}
+  .level{font-size:20px;font-weight:800;margin-bottom:10px}
+  .tip{color:#68738a;line-height:1.5}
+  .hidden{display:none}
+  .small{font-size:13px;color:#7b8496;text-align:center;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="game">
+  <div id="quiz">
+    <h1>🛡️ Selamat atau Bahaya?</h1>
+    <div class="subtitle">Uji pengetahuan anda tentang keselamatan digital!</div>
+    <div class="top">
+      <div class="badge" id="qnum">Soalan 1/5</div>
+      <div class="badge">⭐ <span id="score">0</span> mata</div>
+    </div>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <div class="question" id="question"></div>
+    <div class="scenario" id="scenario"></div>
+    <div class="answers" id="answers"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="next hidden" id="next">Soalan Seterusnya →</button>
+    <div class="small">Fikir dahulu sebelum klik. Keselamatan bermula dengan anda.</div>
+  </div>
+
+  <div id="result" class="result hidden">
+    <h1>🎉 Permainan Tamat!</h1>
+    <div class="score" id="finalScore">0/50</div>
+    <div class="level" id="level"></div>
+    <p class="tip" id="tip"></p>
+    <button class="restart" onclick="restartGame()">🔄 Main Semula</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    q:"Anda menerima mesej daripada nombor tidak dikenali.",
+    s:"📩 “Tahniah! Anda memenangi RM1,000. Klik pautan ini sekarang untuk tuntut hadiah anda!”",
+    a:["Klik pautan dan tuntut hadiah","Abaikan mesej dan laporkan jika mencurigakan"],
+    correct:1,
+    explain:"Pautan dan tawaran yang mencurigakan boleh menjadi cubaan phishing. Jangan klik sebelum menyemak sumber."
+  },
+  {
+    q:"Seorang rakan meminta kata laluan akaun media sosial anda.",
+    s:"👤 “Bagi password awak sekejap. Saya nak tolong check akaun awak.”",
+    a:["Berikan kata laluan kerana dia kawan","Jangan berikan kata laluan kepada sesiapa"],
+    correct:1,
+    explain:"Kata laluan ialah maklumat sulit. Jangan berkongsi walaupun dengan orang yang dikenali."
+  },
+  {
+    q:"Anda nampak berita mengejutkan di media sosial.",
+    s:"📰 Tajuk berita: “ARTIS TERKENAL MENINGGAL DUNIA!” tetapi tiada sumber yang jelas.",
+    a:["Terus kongsi supaya orang lain tahu","Semak sumber dan kesahihan berita dahulu"],
+    correct:1,
+    explain:"Maklumat palsu mudah tersebar. Semak sumber yang dipercayai sebelum berkongsi."
+  },
+  {
+    q:"Anda menggunakan Wi-Fi awam di sebuah kafe.",
+    s:"☕ Anda mahu melakukan urusan yang melibatkan maklumat perbankan.",
+    a:["Terus log masuk akaun bank melalui Wi-Fi awam","Elakkan urusan sensitif atau gunakan sambungan yang lebih selamat"],
+    correct:1,
+    explain:"Wi-Fi awam mungkin mempunyai risiko keselamatan. Elakkan transaksi sensitif jika sambungan tidak dipercayai."
+  },
+  {
+    q:"Manakah contoh kata laluan yang lebih selamat?",
+    s:"🔑 Pilih kata laluan yang sukar diteka.",
+    a:["12345678","Awan!27#Biru9"],
+    correct:1,
+    explain:"Kata laluan yang lebih panjang dan mempunyai gabungan huruf, nombor serta simbol biasanya lebih sukar diteka."
+  }
+];
+
+let current=0, score=0, answered=false;
+
+const qnum=document.getElementById("qnum");
+const scoreEl=document.getElementById("score");
+const bar=document.getElementById("bar");
+const questionEl=document.getElementById("question");
+const scenarioEl=document.getElementById("scenario");
+const answersEl=document.getElementById("answers");
+const feedbackEl=document.getElementById("feedback");
+const nextBtn=document.getElementById("next");
+
+function loadQuestion(){
+  answered=false;
+  const x=questions[current];
+  qnum.textContent=`Soalan ${current+1}/5`;
+  scoreEl.textContent=score;
+  bar.style.width=((current)/questions.length*100)+"%";
+  questionEl.textContent=x.q;
+  scenarioEl.textContent=x.s;
+  feedbackEl.className="feedback";
+  feedbackEl.textContent="";
+  nextBtn.classList.add("hidden");
+  answersEl.innerHTML="";
+  x.a.forEach((ans,i)=>{
+    const b=document.createElement("button");
+    b.className="answer";
+    b.textContent=ans;
+    b.onclick=()=>choose(i,b);
+    answersEl.appendChild(b);
+  });
+}
+
+function choose(i,button){
+  if(answered)return;
+  answered=true;
+  const x=questions[current];
+  const buttons=[...answersEl.children];
+  buttons.forEach(b=>b.disabled=true);
+  buttons[x.correct].classList.add("correct");
+  if(i===x.correct){
+    score+=10;
+    button.classList.add("correct");
+    feedbackEl.innerHTML="✅ <strong>Betul!</strong> "+x.explain;
+    feedbackEl.style.background="#eafaf2";
+    feedbackEl.style.color="#176b48";
+  }else{
+    button.classList.add("wrong");
+    feedbackEl.innerHTML="❌ <strong>Kurang tepat.</strong> "+x.explain;
+    feedbackEl.style.background="#fff0f0";
+    feedbackEl.style.color="#8a2e2e";
+  }
+  scoreEl.textContent=score;
+  feedbackEl.classList.add("show");
+  nextBtn.classList.remove("hidden");
+}
+
+nextBtn.onclick=()=>{
+  current++;
+  if(current<questions.length) loadQuestion();
+  else showResult();
+};
+
+function showResult(){
+  document.getElementById("quiz").classList.add("hidden");
+  document.getElementById("result").classList.remove("hidden");
+  document.getElementById("finalScore").textContent=score+"/50";
+  let level,tip;
+  if(score===50){
+    level="🛡️ Pakar Keselamatan Digital";
+    tip="Hebat! Anda sangat peka terhadap risiko digital. Teruskan amalan keselamatan yang baik.";
+  }else if(score>=30){
+    level="👍 Pengguna Digital Bijak";
+    tip="Bagus! Anda sudah mengetahui kebanyakan langkah keselamatan digital. Teruskan belajar.";
+  }else{
+    level="⚠️ Perlu Lebih Berhati-hati";
+    tip="Jangan risau! Gunakan pengalaman ini untuk belajar mengenal pasti penipuan dan menjaga privasi anda.";
+  }
+  document.getElementById("level").textContent=level;
+  document.getElementById("tip").textContent=tip;
+}
+
+function restartGame(){
+  current=0;score=0;
+  document.getElementById("result").classList.add("hidden");
+  document.getElementById("quiz").classList.remove("hidden");
+  loadQuestion();
+}
+loadQuestion();
+</script>
+</body>
+</html>
